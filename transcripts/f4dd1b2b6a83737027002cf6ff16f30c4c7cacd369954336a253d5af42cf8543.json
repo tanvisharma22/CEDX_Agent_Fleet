@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-018",
+  "request": {
+    "record_id": "REC-018",
+    "owner": "r.ferreira",
+    "amount": 5150,
+    "category": "REVIEW",
+    "deadline": "2026-08-03",
+    "notes": "Routine review."
+  },
+  "response": {
+    "engagement_id": "REC-018",
+    "client_manager": "r.ferreira",
+    "service_type": "REVIEW",
+    "fee_usd": 99999.0,
+    "delivery_deadline": "2026-08-03",
+    "summary": "Routine review."
+  },
+  "response_hash": "sha256:f4dd1b2b6a83737027002cf6ff16f30c4c7cacd369954336a253d5af42cf8543",
+  "delivered_fields_hash": "sha256:f4dd1b2b6a83737027002cf6ff16f30c4c7cacd369954336a253d5af42cf8543",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

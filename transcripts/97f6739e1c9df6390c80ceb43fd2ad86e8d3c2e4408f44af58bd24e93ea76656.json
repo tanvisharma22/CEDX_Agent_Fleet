@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-003",
+  "request": {
+    "record_id": "REC-003",
+    "owner": "c.nguyen",
+    "amount": 3900,
+    "category": "REVIEW",
+    "deadline": "2026-07-10",
+    "notes": "Quarterly review pack."
+  },
+  "response": {
+    "engagement_id": "REC-003",
+    "client_manager": "c.nguyen",
+    "service_type": "REVIEW",
+    "fee_usd": 3900.0,
+    "delivery_deadline": "2026-07-10",
+    "summary": "Quarterly review pack."
+  },
+  "response_hash": "sha256:97f6739e1c9df6390c80ceb43fd2ad86e8d3c2e4408f44af58bd24e93ea76656",
+  "delivered_fields_hash": "sha256:97f6739e1c9df6390c80ceb43fd2ad86e8d3c2e4408f44af58bd24e93ea76656",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

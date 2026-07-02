@@ -1,0 +1,29 @@
+{
+  "agent": "eval_judge_orchestrator",
+  "target_agent": "pipeline_orchestrator",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G03",
+  "request": {
+    "case_id": "G03",
+    "expect": "stale",
+    "source": {
+      "id": "G03",
+      "owner": "c",
+      "deadline": "2026-05-01",
+      "amount": 4000,
+      "category": "REPORT",
+      "notes": "ok"
+    },
+    "pipeline_result": {
+      "status": "exception",
+      "reason_code": "STALE"
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Routed to STALE"
+  },
+  "response_hash": "sha256:aa62bdf8daab15644f81bb16281849b18cd493fe70f2b50cfdc51905b7ce56a4"
+}

@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-006",
+  "request": {
+    "record_id": "REC-006",
+    "owner": "f.haddad",
+    "amount": 5300.0,
+    "category": "RENEWAL",
+    "deadline": "2026-07-18",
+    "notes": "Renewal with minor scope bump."
+  },
+  "response": {
+    "engagement_id": "REC-006",
+    "client_manager": "f.haddad",
+    "service_type": "RENEWAL",
+    "fee_usd": 5300.0,
+    "delivery_deadline": "2026-07-18",
+    "summary": "Renewal with minor scope bump."
+  },
+  "response_hash": "sha256:892751874b91435db47798698e498d6096557c19d7593cd88b4c5e6ea6766594",
+  "delivered_fields_hash": "sha256:892751874b91435db47798698e498d6096557c19d7593cd88b4c5e6ea6766594",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

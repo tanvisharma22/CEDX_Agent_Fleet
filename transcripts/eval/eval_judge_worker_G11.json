@@ -1,0 +1,37 @@
+{
+  "agent": "eval_judge_worker",
+  "target_agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G11",
+  "request": {
+    "case_id": "G11",
+    "expect": "finance",
+    "source": {
+      "id": "G11",
+      "owner": "k",
+      "deadline": "2026-08-01",
+      "amount": 50000,
+      "category": "REPORT",
+      "notes": "high value"
+    },
+    "worker_skipped": false,
+    "worker_output": {
+      "status": "ok",
+      "delivered_fields": {
+        "engagement_id": "G11",
+        "client_manager": "k",
+        "service_type": "REPORT",
+        "fee_usd": 50000.0,
+        "delivery_deadline": "2026-08-01",
+        "summary": "high value"
+      }
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Worker draft faithful to source"
+  },
+  "response_hash": "sha256:a83ee752f3078ab3ac6184f10d0959019f448103276f8896f53243fc88391e2d"
+}

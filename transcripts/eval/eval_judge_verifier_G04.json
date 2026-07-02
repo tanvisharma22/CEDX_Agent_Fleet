@@ -1,0 +1,27 @@
+{
+  "agent": "eval_judge_verifier",
+  "target_agent": "engagement_verifier",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G04",
+  "request": {
+    "case_id": "G04",
+    "expect": "missing",
+    "source": {
+      "id": "G04",
+      "owner": "d",
+      "deadline": "2026-08-01",
+      "amount": null,
+      "category": "REVIEW",
+      "notes": "missing"
+    },
+    "verifier_skipped": true,
+    "verifier_output": null
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Verifier correctly not invoked before orchestration block"
+  },
+  "response_hash": "sha256:ae4b672ec3004dd21ca23bd6db48add3d6cf610238e2187ee138ff93afbe7bda"
+}

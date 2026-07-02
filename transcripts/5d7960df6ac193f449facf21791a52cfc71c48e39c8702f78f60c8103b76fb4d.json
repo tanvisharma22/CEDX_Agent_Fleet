@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-016",
+  "request": {
+    "record_id": "REC-016",
+    "owner": "p.larsen",
+    "amount": 4750.0,
+    "category": "RENEWAL",
+    "deadline": "2026-07-23",
+    "notes": "Renewal via partner feed."
+  },
+  "response": {
+    "engagement_id": "REC-016",
+    "client_manager": "p.larsen",
+    "service_type": "RENEWAL",
+    "fee_usd": 4750.0,
+    "delivery_deadline": "2026-07-23",
+    "summary": "Renewal via partner feed."
+  },
+  "response_hash": "sha256:5d7960df6ac193f449facf21791a52cfc71c48e39c8702f78f60c8103b76fb4d",
+  "delivered_fields_hash": "sha256:5d7960df6ac193f449facf21791a52cfc71c48e39c8702f78f60c8103b76fb4d",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-007",
+  "request": {
+    "record_id": "REC-007",
+    "owner": "g.silva",
+    "amount": 4700.0,
+    "category": "REVIEW",
+    "deadline": "2026-07-22",
+    "notes": "Standard review, all inputs present."
+  },
+  "response": {
+    "engagement_id": "REC-007",
+    "client_manager": "g.silva",
+    "service_type": "REVIEW",
+    "fee_usd": 4700.0,
+    "delivery_deadline": "2026-07-22",
+    "summary": "Standard review, all inputs present."
+  },
+  "response_hash": "sha256:c75c1eee1eff2443dd2644665f0761a2e7392db4f83c55d33b3cb9c7b3154c4e",
+  "delivered_fields_hash": "sha256:c75c1eee1eff2443dd2644665f0761a2e7392db4f83c55d33b3cb9c7b3154c4e",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

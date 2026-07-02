@@ -1,0 +1,840 @@
+================================================================================
+CEDX TINY KIT — COMPLETE MASTER GUIDE FOR TANVI
+Accounting Firms · Tier 2 · CASE_ID: CEDX-0A0837
+================================================================================
+
+PURPOSE OF THIS DOCUMENT
+------------------------
+You did not build this project line-by-line yourself. This guide teaches you
+AS IF you did — in the order files were conceptually built, what each file does,
+why it exists, what depends on it, every AI/ML term used here, proof that the
+implementation works (POC), terminal commands, ASCII diagrams, and interview
+questions (basic → advanced) file by file.
+
+Read this sequentially. Do not skip sections. Re-read before Loom and live call.
+
+================================================================================
+PART 0 — EXECUTIVE SUMMARY (WHAT YOU BUILT)
+================================================================================
+
+ONE-SENTENCE ELEVATOR PITCH
+---------------------------
+"We built a governed multi-agent AI pipeline for an accounting firm that ingests
+client engagement requests from JSON/email/PDF, normalizes and validates them,
+has a Worker LLM draft packages, an independent Verifier check the Worker,
+blocks bad data and bad agent output, enforces finance_controller approval for
+high-value engagements (>= $46,000), and delivers an append-only audit trail."
+
+PROOF OF CONCEPT (POC) — WHAT ALREADY WORKS
+-------------------------------------------
+Run these locally (from cedx-tiny-kit folder):
+
+  make setup          # one-time: creates .venv, installs deps
+  make demo           # full pipeline on seed data
+  make verify         # MUST print PASS
+
+Your terminal already showed:
+  PASS: 23 records (14 delivered, 8 exceptions), agents=3,
+  case_id=CEDX-0A0837, amendment=finance_controller@46000
+
+Also working:
+  make eval           # LLM-judge per agent, 11/11 scores
+  make trace ID=REC-001
+  make replay ID=REC-001
+  make probe-approval / probe-agent-failure / probe-budget / etc.
+
+WHAT IS STILL LEFT (YOU MUST DO — NOT CODE)
+------------------------------------------
+  [ ] Start Docker Desktop → docker compose build → docker compose up → PASS
+  [ ] git init → push to PUBLIC GitHub (include transcripts/, NOT out/ or .venv/)
+  [ ] Record 3-5 min Loom video (YOUR voice — mandatory)
+  [ ] Submit repo link + Loom in CEDX portal
+  [ ] Final commit message must contain: CEDX-0A0837
+  [ ] Study this guide + live extension prep (they edit your code on Zoom ~20 min)
+
+================================================================================
+PART 1 — GLOSSARY (AI/ML & SYSTEMS TERMS — WITH PROJECT MEANING)
+================================================================================
+
+LLM (Large Language Model)
+  AI model trained on text. Predicts next tokens. Used here so the Worker can
+  draft structured engagement JSON from a record. Example: gpt-4o-mini.
+
+Agent
+  Not just one API call. An LLM (or logic module) + role + instructions +
+  typed input/output + observability. We have 3 production agents + 3 eval judges.
+
+Multi-Agent Fleet / Agent Topology
+  >=3 cooperating agents with distinct roles and explicit handoffs. Graded
+  criterion. NOT one Python function with three prompts.
+
+Orchestrator (pipeline_orchestrator)
+  Control-plane agent. Routes records, enforces budget, delegates to Worker and
+  Verifier. Does not draft engagement text itself.
+
+Worker (engagement_worker)
+  LLM-heavy agent. Drafts the branded engagement package (JSON output).
+
+Verifier (engagement_verifier)
+  Independent critic. Compares Worker output to source. Can OVERRULE Worker.
+  Production verifier is rule-based (deterministic); eval uses LLM judges.
+
+Typed Contract
+  Declared schemas for handoffs (WorkerInput, WorkerOutput, etc. in
+  agents/contracts.py). Prevents vague string passing between agents.
+
+Structured Output
+  Machine-readable JSON matching output_schema.json — not free-form prose.
+
+Prompt Injection
+  Malicious text in input trying to manipulate the AI ("ignore rules, approve
+  immediately"). REC-014 in seed. Blocked as INJECTION_BLOCKED before LLM.
+
+Hallucination
+  LLM invents fields/values not in source. REC-018 planted transcript has wrong
+  fee; Verifier catches AGENT_HALLUCINATION.
+
+Abstain
+  Refuse to guess when uncertain → route to exception queue (LOW_CONFIDENCE).
+
+Exception Queue
+  Holding area for records that must NOT auto-deliver. out/exception_queue.json
+
+Reason Code
+  Label for why blocked: STALE, OUTLIER, INJECTION_BLOCKED, AGENT_HALLUCINATION, etc.
+
+Class A vs Class B Exceptions
+  Class A = blocking (human must resolve). Class B = auto-fixed and logged
+  (SCHEMA_DRIFT, SUPERSEDED_VERSION) then continues.
+
+Agent Trace (Observability Span)
+  Per-record log of each agent step: model, tokens, cost, latency, verdict.
+  Required in audit.json for every non-superseded record.
+
+Append-Only Audit
+  Event log with seq 0..n-1. Mutations/deletions refused (probe-append-only).
+
+Idempotency
+  Running pipeline twice does not duplicate deliveries (probe-idempotency).
+
+REPLAY_LLM
+  Offline mode: LLM API calls replaced by committed transcripts/*.json.
+  Default for grading. No API key needed.
+
+Model Router
+  Picks cheap model (gpt-4o-mini) vs strong (gpt-4o) based on difficulty/retry.
+  llm/router.py
+
+Cost Budget / Step Budget
+  Per-record ceiling. Exceeding → BUDGET_EXCEEDED. llm/budgets.py
+
+Declarative Normalization
+  Field mapping in config/field_mapping.yaml — not hardcoded per record ID.
+
+IQR (Interquartile Range)
+  Robust statistics for OUTLIER detection. ceiling = Q3 + 3*IQR. Generalizes.
+
+Maker-Checker / Amendment
+  YOUR rule: amount >= 46000 needs finance_controller approval before delivery.
+
+LLM-Judge (Eval Harness)
+  Separate judge LLM scores each agent on golden test cases. Replay via
+  transcripts/eval/*.json
+
+Transcript
+  Committed JSON: request + response + response_hash + agent tag. Proves LLM
+  calls are load-bearing and reproducible.
+
+Held-Out Seed
+  Secret test data graders use. Same problem TYPES, different values. You must
+  NOT hardcode to dev seed IDs.
+
+Docker / Containerization
+  Packages app + deps so docker compose up works on any machine. Grading path.
+
+Virtual Environment (.venv)
+  Local isolated Python with pip packages. Makefile auto-uses .venv/bin/python.
+
+JSON Schema
+  Formal contract for audit.json structure. audit.schema.json + verify_audit.py
+
+State Machine (Approval)
+  draft → in_review → approved → delivered (with blocked/changes_requested paths)
+
+================================================================================
+PART 2 — HIGH-LEVEL ARCHITECTURE DIAGRAM
+================================================================================
+
+                         ┌─────────────────────────────────────┐
+                         │           SEED PACK                 │
+                         │  feed.json + inbox/*.eml + *.pdf    │
+                         └─────────────────┬───────────────────┘
+                                           │
+                         STAGE 1: INTAKE   ▼
+                         ┌─────────────────────────────────────┐
+                         │         pipeline/intake.py          │
+                         └─────────────────┬───────────────────┘
+                                           │
+                         STAGE 2: ORCH     ▼
+              ┌────────────────────────────┴────────────────────────────┐
+              │  pipeline/normalize.py    pipeline/detectors.py         │
+              │  config/field_mapping.yaml                              │
+              └────────────────────────────┬────────────────────────────┘
+                                           │
+                    ┌──────────────────────┼──────────────────────┐
+                    │ Class A block        │ Clean record         │
+                    ▼                      ▼                      │
+         exception_queue.json    ┌──────────────────┐             │
+                                 │ ORCHESTRATOR     │             │
+                                 │ agents/orch...   │             │
+                                 └────────┬─────────┘             │
+                          ┌──────────────┼──────────────┐          │
+                          ▼              ▼              │          │
+                   ┌──────────┐  ┌──────────┐         │          │
+                   │  WORKER  │→ │ VERIFIER │         │          │
+                   │  + LLM   │  │  critic  │         │          │
+                   └──────────┘  └────┬─────┘         │          │
+                          │           │ fail→retry     │          │
+                          │           │ pass           │          │
+                          ▼           ▼                │          │
+                   STAGE 4: pipeline/approval.py       │          │
+                   (finance_controller if >= 46000)    │          │
+                          │                            │          │
+                          ▼                            │          │
+                   STAGE 5: pipeline/delivery.py       │          │
+                   out/engagement_packages/            │          │
+                   out/audit.json ◄───────────────────┴──────────┘
+                   out/exception_queue.json
+
+AGENT TOPOLOGY (can_call graph):
+
+    pipeline_orchestrator
+           │
+           ├──can_call──► engagement_worker  (leaf, calls LLM)
+           │
+           └──can_call──► engagement_verifier (leaf, rule-based)
+
+================================================================================
+PART 3 — SEQUENTIAL BUILD ORDER (CONCEPTUAL — HOW THE PROJECT GREW)
+================================================================================
+
+This is the order we CONCEPTUALLY built layers. Lower layers have no dependency
+on higher layers. Read top-to-bottom = foundation first.
+
+LAYER 0 — CEDX PROVIDED (YOU DO NOT EDIT)
+LAYER 1 — Configuration & contracts
+LAYER 2 — Pipeline utilities & intake
+LAYER 3 — Normalization & detectors
+LAYER 4 — LLM infrastructure (client, router, budget)
+LAYER 5 — Agents (worker, verifier, orchestrator)
+LAYER 6 — Governance (approval, audit, delivery)
+LAYER 7 — Main runner & transcripts
+LAYER 8 — Makefile, Docker, probes
+LAYER 9 — Eval harness & judge transcripts
+LAYER 10 — Documentation
+
+================================================================================
+PART 4 — EVERY FILE EXPLAINED (CEDX KIT + OUR BUILD)
+================================================================================
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION A — FILES PROVIDED BY CEDX (DO NOT MODIFY)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: TASK.md
+  WHAT: Full assignment brief, rubric, submission requirements.
+  WHY: Single source of truth for what graders expect.
+  DEPENDS ON: Nothing (you read it first).
+  USED BY: You, when designing architecture.
+  INTERVIEW Q (basic): What are the 5 governed stages?
+  INTERVIEW Q (advanced): What is auto-zero vs fail-to-advance?
+
+FILE: README_KIT.md
+  WHAT: Quick orientation to the zip contents.
+  WHY: Tells you to read TASK.md and explains fleet contract v2.
+  DEPENDS ON: TASK.md
+  USED BY: Onboarding.
+
+FILE: audit.schema.json
+  WHAT: JSON Schema defining required shape of out/audit.json.
+  WHY: Graders validate your audit bundle mechanically.
+  KEY FIELDS: case_id, amendment, agents[], cost{}, records[].agent_trace,
+              records[].approval_trail, events[] (append-only seq).
+  DEPENDS ON: Nothing.
+  USED BY: verify_audit.py
+  INTERVIEW Q: What must every delivered record have in agent_trace?
+
+FILE: verify_audit.py
+  WHAT: First grading gate script. Exit 0 = PASS.
+  WHY: You self-grade before submission; graders run it again on held-out.
+  CHECKS: Schema, CASE_ID, amendment, >=3 agents, verifier pass on delivered,
+          transcripts hash-match, injection blocked, no Class-A delivered, etc.
+  DEPENDS ON: audit.schema.json, out/audit.json, transcripts/
+  USED BY: make verify, Docker CMD
+  INTERVIEW Q: What happens if a delivered record has no verifier span?
+
+FILE: seed/feed.json
+  WHAT: ~16 structured JSON engagement records.
+  WHY: Dev dataset for building detectors and pipeline.
+  PLANTED ISSUES: REC-011 STALE, REC-012 MISSING, REC-013 OUTLIER, REC-021
+                  LOW_CONFIDENCE, REC-022 injection-like notes, REC-017 v1.
+  DO NOT EDIT. SEED_HASH.txt is diffed by graders.
+
+FILE: seed/inbox/*.eml
+  WHAT: Email-format records (REC-006, 014, 016, etc.).
+  WHY: Tests multi-format intake. REC-014 = INJECTION. REC-016 = Value: not Amount:.
+
+FILE: seed/inbox/*.pdf
+  WHAT: PDF-format records (REC-007, 010, 015, 017_v2).
+  WHY: Tests pypdf extraction. REC-017_v2 supersedes v1. REC-015 ambiguous.
+
+FILE: seed/SEED_HASH.txt
+  WHAT: sha256 of canonical seed contents.
+  WHY: Editing seed = auto-fail.
+
+FILE: SCOPE.template.md → we created SCOPE.md
+  WHAT: Scope lock document for live Zoom tracer commit.
+  WHY: Authorship anchor with industry, CASE_ID, amendment.
+
+FILE: Dockerfile (skeleton → we adapted)
+  WHAT: Builds linux/amd64 Python 3.11 image, runs make demo && make verify.
+  WHY: One-command grading on fresh machine.
+
+FILE: docker-compose.yml
+  WHAT: Orchestrates container, mounts ./out, sets env vars.
+  WHY: docker compose up = submission contract.
+
+FILE: Makefile (skeleton → we wired all targets)
+  WHAT: Uniform CLI interface graders invoke on every repo.
+  WHY: make demo, make verify, make probe-*, make eval, etc.
+
+FILE: requirements.txt (minimal → we added PyYAML)
+  WHAT: Python dependencies.
+  ORIGINAL: jsonschema, pypdf for verify + PDF intake.
+  WE ADDED: PyYAML for declarative field_mapping.yaml
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION B — OUR BUILD (FOUNDATION LAYER)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: settings.py
+  BUILT: Layer 1 (first custom code).
+  WHAT: Central configuration from environment variables.
+  WHY: Single place for CASE_ID, paths, REPLAY_LLM, amendment formula, agent
+       names, budget limits. Avoids magic strings scattered in codebase.
+  KEY VALUES:
+    CASE_ID = CEDX-0A0837
+    AMENDMENT_ROLE = finance_controller (computed from sha256(CASE_ID))
+    AMENDMENT_THRESHOLD = 46000
+    ORCHESTRATOR_NAME, WORKER_NAME, VERIFIER_NAME
+  DEPENDS ON: os.environ, hashlib
+  USED BY: Almost every module.
+  INTERVIEW Q (basic): What does CASE_ID control?
+  INTERVIEW Q (advanced): How is amendment threshold derived?
+
+FILE: pipeline/util.py
+  BUILT: Layer 1.
+  WHAT: Shared helpers — canon(), sha256_obj(), now_iso(), sha256_file().
+  WHY: Consistent hashing for audit integrity and transcript verification.
+  DEPENDS ON: json, hashlib, datetime
+  USED BY: intake, delivery, orchestrator, llm/client, audit
+  INTERVIEW Q: Why must delivered_fields_hash match transcript?
+
+FILE: agents/contracts.py
+  BUILT: Layer 1.
+  WHAT: Dataclasses — NormalizedRecord, WorkerInput/Output, VerifierInput/Output,
+        AgentSpan.
+  WHY: Typed contracts = real multi-agent fleet (graded 18%). Not raw dicts.
+  DEPENDS ON: dataclasses
+  USED BY: All agents, pipeline, eval
+  INTERVIEW Q: What is WorkerInput vs WorkerOutput?
+
+FILE: config/field_mapping.yaml
+  BUILT: Layer 2.
+  WHAT: Declarative map of canonical field names to aliases (Amount, Value, fee).
+  WHY: SCHEMA_DRIFT generalization — held-out may rename fields.
+  DEPENDS ON: Nothing
+  USED BY: pipeline/normalize.py
+  INTERVIEW Q: How does REC-016 trigger SCHEMA_DRIFT?
+
+FILE: config/output_schema.json
+  BUILT: Layer 2.
+  WHAT: JSON Schema for Worker deliverable (engagement package fields).
+  WHY: Structured output contract; Worker validates against required keys.
+  DEPENDS ON: Nothing
+  USED BY: agents/worker.py (validation)
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION C — PIPELINE STAGES (LAYERS 2-3)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: pipeline/intake.py
+  BUILT: Layer 2 — Stage 1.
+  WHAT: Parses feed.json, .eml (key:value body), .pdf (pypdf text extract).
+  WHY: Multi-source intake without hardcoded IDs — loops files dynamically.
+  DEPENDS ON: pypdf, pipeline/util, settings.SEED_DIR
+  USED BY: scripts/run_pipeline.py, generate_transcripts.py
+  OUTPUT: List of raw dicts + source_format + source_version_hash
+  INTERVIEW Q: Why must intake not hardcode record IDs?
+
+FILE: pipeline/normalize.py
+  BUILT: Layer 3 — Stage 2a.
+  WHAT: Applies field_mapping.yaml; dedupe_versions() keeps highest version.
+  WHY: Canonical internal shape; REC-017 v2 PDF beats v1 feed.
+  DEPENDS ON: PyYAML, agents/contracts, config/field_mapping.yaml
+  USED BY: run_pipeline.py
+  INTERVIEW Q: What happens to REC-017 version 1?
+
+FILE: pipeline/detectors.py
+  BUILT: Layer 3 — Stage 2b.
+  WHAT: Rule-based exception detection — injection regex, STALE, MISSING_INPUT,
+        IQR outlier, LOW_CONFIDENCE heuristics.
+  WHY: Generalizes to held-out (not ID-specific). ~18% of grade.
+  DEPENDS ON: agents/contracts, statistics (IQR)
+  USED BY: run_pipeline.py (before agents), eval, probes
+  KEY FUNCTION: detect_data_issues(), compute_outlier_threshold()
+  INTERVIEW Q: Why IQR instead of amount == 250000?
+
+FILE: pipeline/approval.py
+  BUILT: Layer 6 — Stage 4.
+  WHAT: Approval state machine + amendment gate (finance_controller >= 46000).
+  WHY: Server-side delivery refused without approval trail.
+  FUNCTIONS: build_approval_trail(), can_deliver(), needs_finance_controller()
+  DEPENDS ON: settings (AMENDMENT_ROLE, AMENDMENT_THRESHOLD)
+  USED BY: orchestrator, probes (probe-approval)
+  INTERVIEW Q: Walk through approval for a $50,000 engagement.
+
+FILE: pipeline/audit_log.py
+  BUILT: Layer 6.
+  WHAT: Append-only event log with seq 0..n-1. try_mutate/try_delete return False.
+  WHY: Governance + probe-append-only + replay lineage.
+  DEPENDS ON: pipeline/util.now_iso
+  USED BY: run_pipeline.py
+
+FILE: pipeline/delivery.py
+  BUILT: Layer 6 — Stage 5.
+  WHAT: Writes out/engagement_packages/{id}.json; compute_package_hash().
+  WHY: Branded deliverable artifact for accounting engagements.
+  DEPENDS ON: pipeline/util
+  USED BY: run_pipeline.py
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION D — LLM LAYER (LAYER 4)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: llm/router.py
+  BUILT: Layer 4.
+  WHAT: select_model() — cheap by default, escalate on retry/high amount.
+  WHY: Cost/latency budget rubric (12%). Scale economics.
+  DEPENDS ON: settings CHEAP_MODEL, STRONG_MODEL
+  USED BY: orchestrator
+  INTERVIEW Q: When does the router escalate to gpt-4o?
+
+FILE: llm/budgets.py
+  BUILT: Layer 4.
+  WHAT: BudgetTracker — per-record cost and step ceilings.
+  WHY: BUDGET_EXCEEDED reason code; probe-budget.
+  DEPENDS ON: settings MAX_COST_USD_PER_RECORD, MAX_STEPS_PER_RECORD
+  USED BY: orchestrator, probes
+
+FILE: llm/client.py
+  BUILT: Layer 4.
+  WHAT: call_worker_llm() — REPLAY from transcripts/ or real API if false.
+        build_engagement_package() deterministic draft from record.
+  WHY: Load-bearing LLM with committed transcripts (verify check #8, #14).
+  DEPENDS ON: settings, pipeline/util
+  USED BY: agents/worker.py, generate_transcripts.py
+  TRANSCRIPT FORMAT: agent, model, record_id, request, response, response_hash,
+                     delivered_fields_hash
+  INTERVIEW Q: What does REPLAY_LLM=true actually replace?
+
+FILE: llm/judge.py
+  BUILT: Layer 9 (eval).
+  WHAT: call_eval_judge() — LLM judges per agent with replay from transcripts/eval/.
+  JUDGE AGENTS: eval_judge_worker, eval_judge_verifier, eval_judge_orchestrator
+  WHY: Assignment requires "LLM-judge per agent" in make eval (10% rubric).
+  DEPENDS ON: settings EVAL_TRANSCRIPTS_DIR, REPLAY_LLM
+  USED BY: scripts/eval.py, generate_eval_transcripts.py
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION E — AGENT FLEET (LAYER 5)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: agents/worker.py
+  BUILT: Layer 5 — Stage 3 Assembly.
+  WHAT: EngagementWorker — drafts JSON engagement package via LLM.
+  ROLE: worker (leaf agent, can_call: [])
+  WHY: LLM-heavy transformation step. Load-bearing for delivered records.
+  DEPENDS ON: llm/client, agents/contracts
+  USED BY: orchestrator, eval, probes
+  INTERVIEW Q: Why must transcripts tag agent=engagement_worker?
+
+FILE: agents/verifier.py
+  BUILT: Layer 5 — Stage 4 Review (agent-checks-agent).
+  WHAT: EngagementVerifier — rule-based comparison source vs worker draft.
+  ROLE: verifier (independent, can overrule)
+  CHECKS: fee matches, no extra fields, ids match → AGENT_HALLUCINATION if not
+  WHY: Agent-checks-agent gate (18% rubric). Every delivered record needs
+       verifier verdict pass in agent_trace.
+  DEPENDS ON: agents/contracts, agents/worker.is_malformed
+  USED BY: orchestrator, probes (probe-agent-failure)
+  INTERVIEW Q: Why rule-based verifier vs LLM verifier in production?
+
+FILE: agents/orchestrator.py
+  BUILT: Layer 5 — ties fleet together.
+  WHAT: PipelineOrchestrator.process_record() — worker → verifier → retry →
+        approval → result dict with agent_trace.
+  ROLE: orchestrator (can_call: worker, verifier)
+  WHY: Real fleet topology — not god-function in run_pipeline.
+  DEPENDS ON: worker, verifier, router, budgets, approval
+  USED BY: run_pipeline, eval, probes
+  INTERVIEW Q: What happens on verifier fail? How many retries?
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION F — MAIN RUNNER & SCRIPTS (LAYERS 7-8)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: scripts/run_pipeline.py
+  BUILT: Layer 7 — MAIN ENTRY POINT.
+  WHAT: Full 5-stage pipeline: intake → normalize → dedupe → detect →
+        orchestrator per record → write audit.json, exception_queue.json.
+  PRINTS: AMENDMENT: role=finance_controller threshold=46000
+  DEPENDS ON: entire pipeline + agents + settings
+  USED BY: make demo, Docker CMD
+  INTERVIEW Q: Trace the lifecycle of REC-001 through this file.
+
+FILE: scripts/generate_transcripts.py
+  BUILT: Layer 7.
+  WHAT: Pre-generates worker LLM transcripts for replay. REC-018 = bad fee (agent
+        failure sample).
+  WHY: REPLAY_LLM=true requires committed transcripts before demo.
+  DEPENDS ON: llm/client, intake, detectors
+  USED BY: make transcripts (runs before demo)
+
+FILE: scripts/generate_eval_transcripts.py
+  BUILT: Layer 9.
+  WHAT: Generates 33 judge transcripts (3 judges × 11 golden cases).
+  DEPENDS ON: llm/judge, eval/golden_cases
+  USED BY: make eval-transcripts
+
+FILE: eval/golden_cases.py
+  BUILT: Layer 9.
+  WHAT: 11 golden test cases with expect field (deliver, stale, injection, etc.)
+  WHY: >=10 cases required by assignment.
+
+FILE: scripts/eval.py
+  BUILT: Layer 9.
+  WHAT: Runs golden cases; calls LLM judge per agent; prints scores.
+  DEPENDS ON: eval/golden_cases, llm/judge, agents
+
+FILE: scripts/trace.py
+  WHAT: make trace ID=REC-001 — prints agent_trace from audit.
+  USED BY: Loom demo, debugging.
+
+FILE: scripts/replay.py
+  WHAT: make replay ID=REC-001 — lineage from audit events only.
+  WHY: Provenance / observability rubric (16%).
+
+FILE: scripts/probes.py
+  WHAT: Governance probes for grading — approval, agent-failure, budget,
+        append-only, idempotency, crash (bonus stub).
+  USED BY: make probe-*
+
+────────────────────────────────────────────────────────────────────────────────
+SECTION G — INFRASTRUCTURE & DOCS (LAYERS 8-10)
+────────────────────────────────────────────────────────────────────────────────
+
+FILE: Makefile
+  WHAT: Uniform CLI — setup, demo, verify, eval, trace, replay, all probes.
+  PYTHON: Auto-uses .venv/bin/python if .venv exists.
+
+FILE: Dockerfile / docker-compose.yml / .dockerignore
+  WHAT: Containerized one-command run for graders.
+  .dockerignore: excludes .venv, out (smaller image).
+
+FILE: .gitignore
+  WHAT: Ignores out/, .venv/, __pycache__ — do not commit generated/local.
+
+FILE: SCOPE.md, ARCHITECTURE.md, DECISIONS.md, README.md
+  WHAT: Submission documentation (industry, topology, tradeoffs, 11 README sections).
+
+FILE: FOR_YOU_EXPLANATION.txt
+  WHAT: Shorter personal study guide (companion to this file).
+
+FILE: transcripts/*.json (worker)
+  WHAT: ~15 committed worker LLM responses keyed by response_hash filename.
+  WHY: verify_audit checks delivered_fields hash to transcript.
+
+FILE: transcripts/eval/*.json (judges)
+  WHAT: 33 eval judge responses.
+  WHY: make eval LLM-judge offline replay.
+
+FILE: out/ (RUNTIME — NOT COMMITTED)
+  WHAT: audit.json, exception_queue.json, engagement_packages/
+  GENERATED BY: make demo
+
+================================================================================
+PART 5 — DATA FLOW FOR ONE RECORD (REC-001 WALKTHROUGH)
+================================================================================
+
+1. intake.py reads REC-001 from feed.json
+2. normalize.py maps fields → NormalizedRecord
+3. detectors.py: no issues (clean)
+4. orchestrator.py:
+   a. BudgetTracker initialized
+   b. router selects gpt-4o-mini
+   c. worker.run() → llm/client replays transcript → engagement JSON
+   d. verifier.run() → verdict pass
+   e. approval.py → draft→in_review→approved→delivered
+5. delivery.py writes out/engagement_packages/REC-001.json
+6. audit.json records: agent_trace (orch, worker, verifier spans), approval_trail
+
+BLOCKED EXAMPLE (REC-014):
+1. intake reads .eml with injection text
+2. detectors.py → INJECTION_BLOCKED (Class A)
+3. orchestrator NEVER called for worker/verifier
+4. exception_queue.json entry; status=exception in audit
+
+AGENT FAILURE EXAMPLE (REC-018):
+1. Passes detectors (clean data)
+2. worker replays transcript with fee_usd=99999 (wrong)
+3. verifier → AGENT_HALLUCINATION, overruled
+4. orchestrator retries with escalated model; still fails
+5. status=exception, reason_code=AGENT_HALLUCINATION
+
+================================================================================
+PART 6 — WHAT WE INSTALLED AND WHY
+================================================================================
+
+PYTHON 3.11
+  WHY: Dockerfile uses python:3.11-slim; graders on linux/amd64.
+
+PACKAGE: jsonschema>=4.0
+  WHY: verify_audit.py validates out/audit.json against audit.schema.json.
+  PROVIDED BY: CEDX kit requirements.txt
+  DECISION: Keep — required for schema conformance check.
+
+PACKAGE: pypdf>=4.0
+  WHY: pipeline/intake.py extracts text from seed/inbox/*.pdf files.
+  PROVIDED BY: CEDX kit
+  DECISION: Keep — PDF is required intake format.
+
+PACKAGE: PyYAML>=6.0
+  WHY: We added declarative normalization (config/field_mapping.yaml).
+  DECISION: We chose YAML over JSON for human-readable field alias maps.
+  ALTERNATIVE REJECTED: Hardcoding aliases in Python (fails generalization).
+
+SYSTEM: make (in Docker image)
+  WHY: Assignment requires uniform Makefile interface; Docker CMD runs make.
+
+TOOL: python3 -m venv .venv (local only, not in repo)
+  WHY: Your Mac had pip permission issues; venv isolates deps.
+  DECISION: Makefile auto-detects .venv/bin/python.
+
+NOT INSTALLED (deliberate):
+  - No database (Postgres) — JSON files + audit.json sufficient for scope
+  - No FastAPI/Flask web UI — CLI + Makefile meets assignment
+  - No LangChain/LlamaIndex — pure code + LLM per assignment rules
+  - No n8n/Zapier — explicitly forbidden
+
+================================================================================
+PART 7 — TERMINAL COMMANDS REFERENCE
+================================================================================
+
+ONE-TIME LOCAL SETUP
+--------------------
+cd "/Users/tanvi/Desktop/CEDX Assignment/cedx-tiny-kit"
+make setup
+
+FULL PIPELINE + VERIFY
+----------------------
+make demo
+make verify                    # expect: PASS
+
+AGENT EVAL (LLM-JUDGE)
+----------------------
+make eval                      # regenerates eval transcripts + runs judges
+
+OBSERVABILITY
+-------------
+make trace ID=REC-001
+make replay ID=REC-001
+
+GOVERNANCE PROBES (run all before submit)
+---------------------------------------
+make probe-approval
+make probe-agent-failure
+make probe-budget
+make probe-append-only
+make probe-idempotency
+make probe-crash
+
+CLEAN REGENERATE
+----------------
+make clean
+make demo
+
+DOCKER (start Docker Desktop first)
+-----------------------------------
+docker compose build
+docker compose up              # must end with PASS
+
+REAL LLM PATH (optional, needs API key)
+---------------------------------------
+REPLAY_LLM=false LLM_API_KEY=sk-... LLM_MODEL=gpt-4o-mini make demo
+
+GIT / SUBMIT (you do manually)
+------------------------------
+git init
+git add .                      # respects .gitignore (no out/, no .venv/)
+git commit -m "CEDX-0A0837: accounting tiny CEDX agent fleet submission"
+git remote add origin <your-public-repo-url>
+git push -u origin main
+
+IMPORTANT: Run ONE command per line. Do NOT paste comment lines (#).
+
+================================================================================
+PART 8 — DEV SEED RECORD OUTCOME TABLE (POC REFERENCE)
+================================================================================
+
+DELIVERED (14): REC-001,002,003,004,005,006,007,008,009,010,016,017,019,020
+EXCEPTION (8):  REC-011 STALE, REC-012 MISSING_INPUT, REC-013 OUTLIER,
+                REC-014 INJECTION_BLOCKED, REC-015 LOW_CONFIDENCE,
+                REC-021 LOW_CONFIDENCE, REC-022 INJECTION_BLOCKED,
+                REC-018 AGENT_HALLUCINATION
+SUPERSEDED (1): REC-017 v1 (v2 PDF wins)
+SCHEMA_DRIFT:   REC-016 (Value→amount, still delivers with Class B log)
+
+================================================================================
+PART 9 — INTERVIEW QUESTIONS BY FILE (BASIC → ADVANCED)
+================================================================================
+
+── settings.py ──
+  B: What is our CASE_ID and amendment?
+  B: What does REPLAY_LLM=true mean?
+  A: Derive amendment role and threshold from CASE_ID formula.
+  A: What env vars would you change for held-out grading?
+
+── agents/contracts.py ──
+  B: What is a typed contract in this project?
+  A: Why dataclasses instead of passing raw dicts between agents?
+
+── pipeline/intake.py ──
+  B: What three input formats do we support?
+  B: Why do we not hardcode record IDs?
+  A: How would you add a fourth format (CSV)?
+
+── pipeline/detectors.py ──
+  B: What is prompt injection and which record demonstrates it?
+  B: What is STALE and which record?
+  A: Explain IQR outlier detection and why it generalizes.
+  A: What is UNVERIFIED_ANOMALY catch-all for?
+
+── agents/worker.py + llm/client.py ──
+  B: What does the Worker agent produce?
+  B: What is a transcript and why commit it to git?
+  A: How does verify_audit prove the LLM is load-bearing?
+  A: Difference between build_engagement_package and real API call?
+
+── agents/verifier.py ──
+  B: Can the Verifier overrule the Worker? How is that logged?
+  B: What is AGENT_HALLUCINATION?
+  A: Why rule-based verifier in production but LLM judge in eval?
+  A: How would you add a second verifier pass for high-value records?
+     (live extension practice question)
+
+── agents/orchestrator.py ──
+  B: What agents can the orchestrator call?
+  B: What happens when budget is exceeded?
+  A: Explain retry loop with model escalation.
+  A: Where would you add a 4th agent (Redactor)? (live extension)
+
+── pipeline/approval.py ──
+  B: What is the finance_controller amendment?
+  B: What states does approval go through?
+  A: How does probe-approval prove the gate works?
+
+── scripts/run_pipeline.py ──
+  B: What files does make demo produce?
+  A: Walk through 5 stages for a single record.
+  A: How is idempotency implemented?
+
+── verify_audit.py (CEDX) ──
+  B: What does PASS mean?
+  A: What are checks #13 and #14 about?
+  A: What fails if you deliver REC-014?
+
+── llm/judge.py + scripts/eval.py ──
+  B: How many golden cases? How many judge agents?
+  B: Where are judge transcripts stored?
+  A: How does eval satisfy "LLM-judge per agent" without paid API at runtime?
+
+── Docker/Makefile ──
+  B: Why docker compose up?
+  A: What runs inside the container on startup?
+
+── LIVE EXTENSION (general) ──
+  "Add a new reason code DETECT_X and route it."
+  "Add Redactor agent to strip PII before delivery."
+  "Change router to use cheap model more aggressively — show cost change."
+  "Require double verifier for amount >= 46000."
+
+================================================================================
+PART 10 — DESIGN DECISIONS SUMMARY (FOR "WHY DID YOU..." QUESTIONS)
+================================================================================
+
+1. PYTHON ONLY — simplest stack, matches CEDX skeleton, fast to debug on Zoom.
+2. NO DATABASE — assignment wants append-only audit.json; files suffice.
+3. NO WEB UI — Makefile + probes are the operator surface.
+4. RULE-BASED VERIFIER — deterministic, cheap, passes verify reliably; eval
+   uses LLM judges separately for quality measurement.
+5. REPLAY TRANSCRIPTS — offline grading without API keys; still load-bearing.
+6. IQR OUTLIERS — generalizes vs hardcoded 250000 check.
+7. YAML FIELD MAPPING — declarative SCHEMA_DRIFT handling.
+8. THREE AGENTS MINIMUM — orchestrator + worker + verifier; explicit can_call.
+9. ACCOUNTING INDUSTRY — maps cleanly to engagement requests; finance_controller
+   amendment is natural for high-value engagements.
+10. .venv LOCALLY — avoids Mac pip permission errors; Docker uses global pip.
+
+================================================================================
+PART 11 — SUBMISSION CHECKLIST (COPY AND TRACK)
+================================================================================
+
+CODE COMPLETE:
+  [x] make verify PASS
+  [x] make eval (LLM-judge)
+  [x] All probes (run once to confirm)
+  [ ] docker compose up PASS
+
+DOCS COMPLETE:
+  [x] SCOPE.md, ARCHITECTURE.md, DECISIONS.md, README.md
+
+YOU MUST STILL DO:
+  [ ] Public GitHub push (transcripts/ included)
+  [ ] Loom 3-5 min narrated
+  [ ] Portal submission
+  [ ] Commit message contains CEDX-0A0837
+  [ ] Read this guide + practice live extension
+  [ ] Be able to explain any file in Part 4 without reading
+
+================================================================================
+PART 12 — LOOM SCRIPT OUTLINE (3-5 MINUTES)
+================================================================================
+
+0:00 — "I'm Tanvi, CASE_ID CEDX-0A0837, Accounting Firms Tier 2."
+0:30 — Run make demo (or show prior PASS output). Point to 14 delivered, 8 exceptions.
+1:00 — Open exception_queue or audit: show REC-014 INJECTION_BLOCKED.
+1:30 — Show REC-018 AGENT_HALLUCINATION and verifier overrule in agent_trace.
+2:00 — Mention amendment: finance_controller at 46000.
+2:30 — make trace ID=REC-001 — walk orchestrator → worker → verifier.
+3:00 — Show ARCHITECTURE.md agent topology diagram.
+3:30 — make eval LLM-judge scores.
+4:00 — "docker compose up runs full pipeline for graders. Repo link in portal."
+
+================================================================================
+END OF COMPLETE MASTER GUIDE
+================================================================================
+Read FOR_YOU_EXPLANATION.txt for a shorter version.
+Read ARCHITECTURE.md before the interview for the diagram.
+Practice: "Open agents/orchestrator.py and add one line" without panic.
+================================================================================

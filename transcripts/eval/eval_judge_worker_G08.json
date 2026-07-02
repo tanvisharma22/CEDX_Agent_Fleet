@@ -1,0 +1,37 @@
+{
+  "agent": "eval_judge_worker",
+  "target_agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G08",
+  "request": {
+    "case_id": "G08",
+    "expect": "deliver",
+    "source": {
+      "id": "G08",
+      "owner": "h",
+      "deadline": "2026-08-01",
+      "amount": 7000,
+      "category": "RENEWAL",
+      "notes": "ok"
+    },
+    "worker_skipped": false,
+    "worker_output": {
+      "status": "ok",
+      "delivered_fields": {
+        "engagement_id": "G08",
+        "client_manager": "h",
+        "service_type": "RENEWAL",
+        "fee_usd": 7000.0,
+        "delivery_deadline": "2026-08-01",
+        "summary": "ok"
+      }
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Worker draft faithful to source"
+  },
+  "response_hash": "sha256:a83ee752f3078ab3ac6184f10d0959019f448103276f8896f53243fc88391e2d"
+}

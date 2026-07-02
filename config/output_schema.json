@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Accounting Engagement Package",
+  "type": "object",
+  "required": ["engagement_id", "client_manager", "service_type", "fee_usd", "delivery_deadline", "summary"],
+  "properties": {
+    "engagement_id": { "type": "string" },
+    "client_manager": { "type": "string" },
+    "service_type": { "type": "string" },
+    "fee_usd": { "type": "number" },
+    "delivery_deadline": { "type": "string" },
+    "summary": { "type": "string" }
+  },
+  "additionalProperties": false
+}

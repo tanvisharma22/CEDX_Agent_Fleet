@@ -1,0 +1,31 @@
+{
+  "agent": "eval_judge_verifier",
+  "target_agent": "engagement_verifier",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G09",
+  "request": {
+    "case_id": "G09",
+    "expect": "deliver",
+    "source": {
+      "id": "G09",
+      "owner": "i",
+      "deadline": "2026-08-01",
+      "amount": 8000,
+      "category": "REVIEW",
+      "notes": "ok"
+    },
+    "verifier_skipped": false,
+    "verifier_output": {
+      "verdict": "pass",
+      "status": "ok",
+      "reason": null
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Verifier correctly passed faithful worker output"
+  },
+  "response_hash": "sha256:09f3e92c9aee5752da831fac91cb3893f923cc340d4e696b758b58cb9a159542"
+}

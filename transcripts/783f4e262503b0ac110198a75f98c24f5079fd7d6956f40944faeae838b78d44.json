@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "G07",
+  "request": {
+    "record_id": "G07",
+    "owner": "g",
+    "amount": 6000,
+    "category": "INTAKE",
+    "deadline": "2026-08-01",
+    "notes": "ok"
+  },
+  "response": {
+    "engagement_id": "G07",
+    "client_manager": "g",
+    "service_type": "INTAKE",
+    "fee_usd": 6000.0,
+    "delivery_deadline": "2026-08-01",
+    "summary": "ok"
+  },
+  "response_hash": "sha256:783f4e262503b0ac110198a75f98c24f5079fd7d6956f40944faeae838b78d44",
+  "delivered_fields_hash": "sha256:783f4e262503b0ac110198a75f98c24f5079fd7d6956f40944faeae838b78d44",
+  "tokens_in": 28,
+  "tokens_out": 36,
+  "cost_usd": 2.6e-05,
+  "latency_ms": 50.37
+}

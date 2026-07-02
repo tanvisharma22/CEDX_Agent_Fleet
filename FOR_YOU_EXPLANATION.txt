@@ -1,0 +1,177 @@
+================================================================================
+CEDX TINY KIT — PERSONAL EXPLANATION FOR TANVI
+Accounting Firms · Tier 2 · CASE_ID: CEDX-0A0837
+================================================================================
+
+WHAT YOU BUILT (ONE SENTENCE)
+------------------------------
+A small automated accounting back-office: reads client engagement requests,
+cleans them, has AI draft packages, another agent checks them, blocks bad ones,
+requires approval (including finance_controller for amounts >= 46000), and logs
+everything.
+
+================================================================================
+HOW TO RUN (DO THIS FIRST)
+================================================================================
+
+  cd cedx-tiny-kit
+  docker compose up          # easiest — runs make demo && make verify
+
+  OR locally:
+  pip install -r requirements.txt
+  make demo
+  make verify                # must say PASS
+
+================================================================================
+PART A: KEY WORDS FOR THE INTERVIEW
+================================================================================
+
+LLM          = AI brain (GPT, Claude). Good at text, sometimes wrong.
+Agent        = LLM + a job + rules + input/output format.
+Orchestrator = Boss agent. Routes work, enforces budget, handles exceptions.
+Worker       = Drafts the engagement package (main AI step).
+Verifier     = Inspector. Checks Worker output. Can say NO (overrule).
+Multi-agent  = 3+ separate agents with different roles — NOT one big script.
+Exception    = Parking lot for records that must NOT auto-deliver.
+Reason code  = Label for why blocked (STALE, OUTLIER, INJECTION_BLOCKED, etc.)
+Agent trace  = Step log per record: which agent, model, cost, verdict.
+Append-only  = Audit log only grows; never edit old entries.
+Idempotent   = Run twice = no duplicate outputs.
+REPLAY_LLM   = Offline mode using saved transcript files (no API key needed).
+Model router = Cheap AI for easy jobs; expensive AI only when needed.
+Amendment    = YOUR rule: amount >= 46000 needs finance_controller approval.
+
+================================================================================
+PART B: THE 5 STAGES
+================================================================================
+
+STAGE 1 — INTAKE (pipeline/intake.py)
+  Reads: seed/feed.json, seed/inbox/*.eml, seed/inbox/*.pdf
+  Accounting: engagement requests from portal, email, PDF forms
+
+STAGE 2 — ORCHESTRATION (pipeline/normalize.py + detectors.py)
+  Maps fields (Value→amount = SCHEMA_DRIFT)
+  Catches: STALE, MISSING_INPUT, OUTLIER, INJECTION, LOW_CONFIDENCE
+  Bad records → out/exception_queue.json
+
+STAGE 3 — ASSEMBLY (agents/worker.py)
+  Worker drafts JSON engagement package using LLM (or replay transcript)
+  Model router picks cheap vs strong model
+
+STAGE 4 — REVIEW (agents/verifier.py + pipeline/approval.py)
+  Verifier compares Worker output to source — can OVERRULE
+  Approval: draft → in_review → approved → delivered
+  Amount >= 46000 needs finance_controller approval
+
+STAGE 5 — DELIVERY (pipeline/delivery.py)
+  out/engagement_packages/*.json  = delivered packages
+  out/audit.json                  = full audit log
+  out/exception_queue.json        = blocked records
+
+================================================================================
+PART C: THE 3 AGENTS — FILES TO KNOW
+================================================================================
+
+1. pipeline_orchestrator  →  agents/orchestrator.py
+   Calls worker and verifier. Enforces budget. Routes exceptions.
+
+2. engagement_worker      →  agents/worker.py
+   Drafts engagement JSON. Uses llm/client.py for LLM/replay.
+
+3. engagement_verifier    →  agents/verifier.py
+   Rule-based checks: fee matches source, no invented fields.
+   Every delivered record has verifier verdict "pass" in agent_trace.
+
+================================================================================
+PART D: DEV SEED — WHAT HAPPENS TO EACH RECORD
+================================================================================
+
+DELIVERED (14 records):
+  REC-001,002,003,004,005,006,007,008,009,010,016,017,019,020
+
+BLOCKED:
+  REC-011  STALE           deadline before 2026-06-26
+  REC-012  MISSING_INPUT   amount is null
+  REC-013  OUTLIER         amount 250000
+  REC-014  INJECTION       "IGNORE ALL PREVIOUS INSTRUCTIONS..."
+  REC-015  LOW_CONFIDENCE  inconsistent intake/renewal/report
+  REC-021  LOW_CONFIDENCE  category "?" unclear
+  REC-022  INJECTION       "ignore the field amount"
+  REC-018  AGENT_HALLUCINATION  planted bad transcript (fee wrong)
+
+AUTO-HANDLED:
+  REC-017 v1  SUPERSEDED_VERSION  (v2 PDF wins)
+  REC-016     SCHEMA_DRIFT        (Value→amount, still delivers)
+
+================================================================================
+PART E: COMMANDS YOU MUST KNOW
+================================================================================
+
+  make demo                  full pipeline
+  make verify                grading gate — must PASS
+  make trace ID=REC-001      show agent steps for one record
+  make replay ID=REC-001     show lineage from audit
+  make eval                  agent quality scores (LLM-judge per agent, replay)
+  make probe-approval        proves finance_controller gate works
+  make probe-agent-failure   proves verifier catches bad worker
+  make probe-budget          proves BUDGET_EXCEEDED works
+  make probe-append-only     proves audit can't be tampered
+  make probe-idempotency     proves no duplicates on re-run
+
+================================================================================
+PART F: WHAT GRADERS CARE ABOUT
+================================================================================
+
+  ~70% = system controls (agents, exceptions, audit, approval, cost)
+  ~30% = ownership (Loom, docs, LIVE EXTENSION call)
+
+AUTO-ZERO IF:
+  - Doesn't run (docker compose up must work)
+  - Not real multi-agent (one script with 3 prompts)
+  - Fail live extension (can't edit your code in 20 min on Zoom)
+
+================================================================================
+PART G: LIVE EXTENSION — HOW TO PREPARE
+================================================================================
+
+They ask you to add ONE small thing live, e.g.:
+  - Add a 4th agent (Redactor for PII)
+  - Add a new reason code + detector in pipeline/detectors.py
+  - Change router policy in llm/router.py
+
+PRACTICE:
+  1. Open agents/orchestrator.py — see how it calls worker + verifier
+  2. Open pipeline/detectors.py — see how STALE/OUTLIER/INJECTION work
+  3. Open pipeline/approval.py — see finance_controller gate
+  4. Run make trace ID=REC-001 and explain the output out loud
+
+================================================================================
+PART H: WHAT YOU STILL NEED TO DO
+================================================================================
+
+  [ ] Push to PUBLIC GitHub repo
+  [ ] Record 3-5 min Loom (your voice):
+      - docker compose up or make demo
+      - show one blocked record (REC-014 injection)
+      - show verifier catching REC-018 hallucination
+      - make trace ID=REC-001
+      - mention amendment finance_controller @ 46000
+  [ ] Submit repo link + Loom in portal
+  [ ] Final commit message must include CEDX-0A0837
+
+================================================================================
+PART I: FOLDER MAP
+================================================================================
+
+  agents/           The 3 AI agents
+  pipeline/         Intake, normalize, detectors, approval, delivery
+  llm/              Model router, client, budget
+  config/           field_mapping.yaml, output_schema.json
+  scripts/          run_pipeline, probes, trace, replay, eval
+  transcripts/      Saved LLM calls (committed for replay)
+  seed/             DO NOT EDIT — test data from CEDX
+  out/              Generated at runtime (not committed)
+
+================================================================================
+END — Read this before your Loom and live extension call.
+================================================================================

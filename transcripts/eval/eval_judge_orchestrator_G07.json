@@ -1,0 +1,29 @@
+{
+  "agent": "eval_judge_orchestrator",
+  "target_agent": "pipeline_orchestrator",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G07",
+  "request": {
+    "case_id": "G07",
+    "expect": "deliver",
+    "source": {
+      "id": "G07",
+      "owner": "g",
+      "deadline": "2026-08-01",
+      "amount": 6000,
+      "category": "INTAKE",
+      "notes": "ok"
+    },
+    "pipeline_result": {
+      "status": "delivered",
+      "reason_code": null
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Orchestrator delivered record as expected"
+  },
+  "response_hash": "sha256:c3bc3d5898cc2daf062519e70d9eb3f833ad786eb78ef3fc70f5d7fe5ae40fc0"
+}

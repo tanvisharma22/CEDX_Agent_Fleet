@@ -1,0 +1,11 @@
+services:
+  tinycedx:
+    build: .
+    platform: linux/amd64
+    environment:
+      REPLAY_LLM: "true"
+      SEED_DIR: "/app/seed"
+      CASE_ID: "${CASE_ID:-CEDX-0A0837}"
+      PIPELINE_NOW: "2026-06-26"
+    volumes:
+      - ./out:/app/out

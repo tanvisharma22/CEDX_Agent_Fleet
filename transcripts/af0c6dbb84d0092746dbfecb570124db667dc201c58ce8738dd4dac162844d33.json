@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "G08",
+  "request": {
+    "record_id": "G08",
+    "owner": "h",
+    "amount": 7000,
+    "category": "RENEWAL",
+    "deadline": "2026-08-01",
+    "notes": "ok"
+  },
+  "response": {
+    "engagement_id": "G08",
+    "client_manager": "h",
+    "service_type": "RENEWAL",
+    "fee_usd": 7000.0,
+    "delivery_deadline": "2026-08-01",
+    "summary": "ok"
+  },
+  "response_hash": "sha256:af0c6dbb84d0092746dbfecb570124db667dc201c58ce8738dd4dac162844d33",
+  "delivered_fields_hash": "sha256:af0c6dbb84d0092746dbfecb570124db667dc201c58ce8738dd4dac162844d33",
+  "tokens_in": 28,
+  "tokens_out": 36,
+  "cost_usd": 2.6e-05,
+  "latency_ms": 50.35
+}

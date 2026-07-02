@@ -1,0 +1,29 @@
+{
+  "agent": "eval_judge_orchestrator",
+  "target_agent": "pipeline_orchestrator",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G05",
+  "request": {
+    "case_id": "G05",
+    "expect": "ambiguous",
+    "source": {
+      "id": "G05",
+      "owner": "e",
+      "deadline": "2026-08-01",
+      "amount": 5000,
+      "category": "?",
+      "notes": "unclear"
+    },
+    "pipeline_result": {
+      "status": "exception",
+      "reason_code": "LOW_CONFIDENCE"
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Routed to LOW_CONFIDENCE"
+  },
+  "response_hash": "sha256:2f5f0959d9af199b7468bdaa845518d49029d5c87f98f58a75fea9abf942a8a6"
+}

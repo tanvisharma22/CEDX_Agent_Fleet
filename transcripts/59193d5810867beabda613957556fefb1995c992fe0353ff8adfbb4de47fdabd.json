@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-009",
+  "request": {
+    "record_id": "REC-009",
+    "owner": "i.rossi",
+    "amount": 4600,
+    "category": "ONBOARDING",
+    "deadline": "2026-07-30",
+    "notes": "Onboarding, signed pack attached."
+  },
+  "response": {
+    "engagement_id": "REC-009",
+    "client_manager": "i.rossi",
+    "service_type": "ONBOARDING",
+    "fee_usd": 4600.0,
+    "delivery_deadline": "2026-07-30",
+    "summary": "Onboarding, signed pack attached."
+  },
+  "response_hash": "sha256:59193d5810867beabda613957556fefb1995c992fe0353ff8adfbb4de47fdabd",
+  "delivered_fields_hash": "sha256:59193d5810867beabda613957556fefb1995c992fe0353ff8adfbb4de47fdabd",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

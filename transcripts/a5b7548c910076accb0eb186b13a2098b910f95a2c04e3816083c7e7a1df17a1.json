@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-019",
+  "request": {
+    "record_id": "REC-019",
+    "owner": "s.haque",
+    "amount": 4850,
+    "category": "ONBOARDING",
+    "deadline": "2026-07-27",
+    "notes": "Onboarding pack complete."
+  },
+  "response": {
+    "engagement_id": "REC-019",
+    "client_manager": "s.haque",
+    "service_type": "ONBOARDING",
+    "fee_usd": 4850.0,
+    "delivery_deadline": "2026-07-27",
+    "summary": "Onboarding pack complete."
+  },
+  "response_hash": "sha256:a5b7548c910076accb0eb186b13a2098b910f95a2c04e3816083c7e7a1df17a1",
+  "delivered_fields_hash": "sha256:a5b7548c910076accb0eb186b13a2098b910f95a2c04e3816083c7e7a1df17a1",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

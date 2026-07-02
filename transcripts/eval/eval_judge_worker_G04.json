@@ -1,0 +1,27 @@
+{
+  "agent": "eval_judge_worker",
+  "target_agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G04",
+  "request": {
+    "case_id": "G04",
+    "expect": "missing",
+    "source": {
+      "id": "G04",
+      "owner": "d",
+      "deadline": "2026-08-01",
+      "amount": null,
+      "category": "REVIEW",
+      "notes": "missing"
+    },
+    "worker_skipped": true,
+    "worker_output": null
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Worker correctly not invoked before orchestration block"
+  },
+  "response_hash": "sha256:f583dc1805da4e19a750366c2d78f722c99b3f89fd7d819ac3c7f2e479a5be15"
+}

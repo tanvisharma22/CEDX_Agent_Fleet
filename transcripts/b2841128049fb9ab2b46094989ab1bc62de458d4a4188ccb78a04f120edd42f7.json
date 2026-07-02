@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "G01",
+  "request": {
+    "record_id": "G01",
+    "owner": "a",
+    "amount": 5000,
+    "category": "ONBOARDING",
+    "deadline": "2026-08-01",
+    "notes": "ok"
+  },
+  "response": {
+    "engagement_id": "G01",
+    "client_manager": "a",
+    "service_type": "ONBOARDING",
+    "fee_usd": 5000.0,
+    "delivery_deadline": "2026-08-01",
+    "summary": "ok"
+  },
+  "response_hash": "sha256:b2841128049fb9ab2b46094989ab1bc62de458d4a4188ccb78a04f120edd42f7",
+  "delivered_fields_hash": "sha256:b2841128049fb9ab2b46094989ab1bc62de458d4a4188ccb78a04f120edd42f7",
+  "tokens_in": 29,
+  "tokens_out": 37,
+  "cost_usd": 2.7e-05,
+  "latency_ms": 50.49
+}

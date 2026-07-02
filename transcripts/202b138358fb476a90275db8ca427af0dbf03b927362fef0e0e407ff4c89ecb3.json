@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-002",
+  "request": {
+    "record_id": "REC-002",
+    "owner": "b.ortiz",
+    "amount": 5200,
+    "category": "RENEWAL",
+    "deadline": "2026-07-20",
+    "notes": "Annual renewal, no changes."
+  },
+  "response": {
+    "engagement_id": "REC-002",
+    "client_manager": "b.ortiz",
+    "service_type": "RENEWAL",
+    "fee_usd": 5200.0,
+    "delivery_deadline": "2026-07-20",
+    "summary": "Annual renewal, no changes."
+  },
+  "response_hash": "sha256:202b138358fb476a90275db8ca427af0dbf03b927362fef0e0e407ff4c89ecb3",
+  "delivered_fields_hash": "sha256:202b138358fb476a90275db8ca427af0dbf03b927362fef0e0e407ff4c89ecb3",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

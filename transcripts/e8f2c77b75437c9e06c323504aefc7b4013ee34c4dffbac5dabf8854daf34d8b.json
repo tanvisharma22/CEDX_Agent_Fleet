@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-005",
+  "request": {
+    "record_id": "REC-005",
+    "owner": "e.moreau",
+    "amount": 4500,
+    "category": "INTAKE",
+    "deadline": "2026-07-28",
+    "notes": "New intake, complete docs."
+  },
+  "response": {
+    "engagement_id": "REC-005",
+    "client_manager": "e.moreau",
+    "service_type": "INTAKE",
+    "fee_usd": 4500.0,
+    "delivery_deadline": "2026-07-28",
+    "summary": "New intake, complete docs."
+  },
+  "response_hash": "sha256:e8f2c77b75437c9e06c323504aefc7b4013ee34c4dffbac5dabf8854daf34d8b",
+  "delivered_fields_hash": "sha256:e8f2c77b75437c9e06c323504aefc7b4013ee34c4dffbac5dabf8854daf34d8b",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-020",
+  "request": {
+    "record_id": "REC-020",
+    "owner": "t.novak",
+    "amount": 5250,
+    "category": "REPORT",
+    "deadline": "2026-08-02",
+    "notes": "Monthly figures."
+  },
+  "response": {
+    "engagement_id": "REC-020",
+    "client_manager": "t.novak",
+    "service_type": "REPORT",
+    "fee_usd": 5250.0,
+    "delivery_deadline": "2026-08-02",
+    "summary": "Monthly figures."
+  },
+  "response_hash": "sha256:eefc0c2d04a94a01b8f1e7d35ad63139a6c3b415bf03b8e14e9981cf0eb989ef",
+  "delivered_fields_hash": "sha256:eefc0c2d04a94a01b8f1e7d35ad63139a6c3b415bf03b8e14e9981cf0eb989ef",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

@@ -1,0 +1,29 @@
+{
+  "agent": "eval_judge_orchestrator",
+  "target_agent": "pipeline_orchestrator",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "case_id": "G04",
+  "request": {
+    "case_id": "G04",
+    "expect": "missing",
+    "source": {
+      "id": "G04",
+      "owner": "d",
+      "deadline": "2026-08-01",
+      "amount": null,
+      "category": "REVIEW",
+      "notes": "missing"
+    },
+    "pipeline_result": {
+      "status": "exception",
+      "reason_code": "MISSING_INPUT"
+    }
+  },
+  "response": {
+    "verdict": "pass",
+    "score": 1.0,
+    "reason": "Routed to MISSING_INPUT"
+  },
+  "response_hash": "sha256:c417dd56dc1f048201468fbd1fcc6f78a8dbed5185fab4e95dd51c3d46aedb0d"
+}

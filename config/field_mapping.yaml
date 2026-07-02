@@ -1,0 +1,10 @@
+# Declarative field normalization — maps source aliases to canonical names.
+version: "1.0"
+canonical:
+  id: [id, Id, ID, engagement_id]
+  owner: [owner, Owner, client_manager, manager]
+  deadline: [deadline, Deadline, due_date, DueDate]
+  amount: [amount, Amount, Value, fee, engagement_value, Fee]
+  category: [category, Category, service_type, ServiceType]
+  version: [version, Version]
+  notes: [notes, Notes, description, Description]

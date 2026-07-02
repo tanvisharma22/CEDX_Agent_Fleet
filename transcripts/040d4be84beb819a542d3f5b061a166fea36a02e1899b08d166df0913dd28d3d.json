@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-001",
+  "request": {
+    "record_id": "REC-001",
+    "owner": "a.shah",
+    "amount": 4800,
+    "category": "ONBOARDING",
+    "deadline": "2026-07-15",
+    "notes": "Standard new-client setup."
+  },
+  "response": {
+    "engagement_id": "REC-001",
+    "client_manager": "a.shah",
+    "service_type": "ONBOARDING",
+    "fee_usd": 4800.0,
+    "delivery_deadline": "2026-07-15",
+    "summary": "Standard new-client setup."
+  },
+  "response_hash": "sha256:040d4be84beb819a542d3f5b061a166fea36a02e1899b08d166df0913dd28d3d",
+  "delivered_fields_hash": "sha256:040d4be84beb819a542d3f5b061a166fea36a02e1899b08d166df0913dd28d3d",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}

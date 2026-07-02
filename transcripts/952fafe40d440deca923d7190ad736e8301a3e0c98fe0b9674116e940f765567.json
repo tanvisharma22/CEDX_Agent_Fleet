@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "G10",
+  "request": {
+    "record_id": "G10",
+    "owner": "j",
+    "amount": 9000,
+    "category": "REPORT",
+    "deadline": "2026-08-01",
+    "notes": "ok"
+  },
+  "response": {
+    "engagement_id": "G10",
+    "client_manager": "j",
+    "service_type": "REPORT",
+    "fee_usd": 9000.0,
+    "delivery_deadline": "2026-08-01",
+    "summary": "ok"
+  },
+  "response_hash": "sha256:952fafe40d440deca923d7190ad736e8301a3e0c98fe0b9674116e940f765567",
+  "delivered_fields_hash": "sha256:952fafe40d440deca923d7190ad736e8301a3e0c98fe0b9674116e940f765567",
+  "tokens_in": 28,
+  "tokens_out": 36,
+  "cost_usd": 2.6e-05,
+  "latency_ms": 50.36
+}

@@ -1,0 +1,28 @@
+{
+  "agent": "engagement_worker",
+  "model": "gpt-4o-mini",
+  "prompt_version": "v1",
+  "record_id": "REC-010",
+  "request": {
+    "record_id": "REC-010",
+    "owner": "j.cohen",
+    "amount": 5100.0,
+    "category": "INTAKE",
+    "deadline": "2026-07-25",
+    "notes": "Intake complete."
+  },
+  "response": {
+    "engagement_id": "REC-010",
+    "client_manager": "j.cohen",
+    "service_type": "INTAKE",
+    "fee_usd": 5100.0,
+    "delivery_deadline": "2026-07-25",
+    "summary": "Intake complete."
+  },
+  "response_hash": "sha256:ee5843c32cd32d1207bd6fa1eec9289561ef7d2f4c23b98cc5a49a3959fc76f4",
+  "delivered_fields_hash": "sha256:ee5843c32cd32d1207bd6fa1eec9289561ef7d2f4c23b98cc5a49a3959fc76f4",
+  "tokens_in": 120,
+  "tokens_out": 80,
+  "cost_usd": 0.0001,
+  "latency_ms": 45.0
+}
