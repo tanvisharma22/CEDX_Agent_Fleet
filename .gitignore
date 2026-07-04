@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 .DS_Store
 .checkpoint
+
+# Personal study guides (not for submission)
+FOR_YOU_EXPLANATION.txt
+COMPLETE_MASTER_GUIDE.txt

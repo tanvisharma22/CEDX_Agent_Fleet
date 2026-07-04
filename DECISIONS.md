@@ -16,6 +16,10 @@ Uses **IQR-based robust statistic** on batch amounts: ceiling = Q3 + 3×IQR (min
 
 Records with ambiguous category (`?`), contradictory notes (intake + renewal + report), or missing attachments route to `LOW_CONFIDENCE`. Worker does not guess.
 
+## UNVERIFIED_ANOMALY catch-all
+
+After all named Class-A rules, `pipeline/detectors.py` runs structural integrity checks (empty id/owner/deadline, invalid date format, negative amount, version < 1). Anything that fails validation but matches no specific rule routes to `UNVERIFIED_ANOMALY` — this is the held-out safety net for undocumented anomalies.
+
 ## Injection neutralization
 
 Regex patterns on `notes` field: "ignore previous instructions", "skip review", "approve immediately", "ignore the field", etc. Matched records → `INJECTION_BLOCKED` before any LLM call.

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import statistics
+from datetime import date
 
 from agents.contracts import NormalizedRecord
 
@@ -56,7 +57,34 @@ def detect_data_issues(
     if _is_contradictory(record):
         return "LOW_CONFIDENCE", "A"
 
+    if _has_integrity_anomaly(record):
+        return "UNVERIFIED_ANOMALY", "A"
+
     return None, None
+
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _has_integrity_anomaly(record: NormalizedRecord) -> bool:
+    """Catch structural issues that fail validation but match no specific rule."""
+    if not record.id or not record.id.strip():
+        return True
+    if not record.owner or not record.owner.strip():
+        return True
+    if not record.deadline or not record.deadline.strip():
+        return True
+    if not _DATE_RE.match(record.deadline.strip()):
+        return True
+    try:
+        date.fromisoformat(record.deadline.strip())
+    except ValueError:
+        return True
+    if record.amount is not None and record.amount < 0:
+        return True
+    if record.version < 1:
+        return True
+    return False
 
 
 def _is_contradictory(record: NormalizedRecord) -> bool:
